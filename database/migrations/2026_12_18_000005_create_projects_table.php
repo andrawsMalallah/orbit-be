@@ -24,6 +24,11 @@ return new class extends Migration
             $table->boolean('featured')->default(false);
             $table->integer('sort_order')->default(0);
             $table->timestamps();
+
+            // Visitors only see active projects that aren't archived (Project::visibleToPublic).
+            $table->index(['featured', 'status']);
+            // Lists are sorted by this, and then by id (Project::inDisplayOrder).
+            $table->index('sort_order');
         });
     }
 

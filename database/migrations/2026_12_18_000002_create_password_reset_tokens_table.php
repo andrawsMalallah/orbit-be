@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** For the planned "Forgot password?" link on the dashboard login. */
+    /** One link at a time per email, for "Forgot password?" on the dashboard login. */
     public function up(): void
     {
         Schema::create('password_reset_tokens', function (Blueprint $table): void {

@@ -14,8 +14,12 @@ return new class extends Migration
             $table->string('email');
             $table->string('subject')->nullable();
             $table->text('body');
-            $table->boolean('is_read')->default(false);
+            // Counted for the unread badge in the dashboard.
+            $table->boolean('is_read')->default(false)->index();
             $table->timestamps();
+
+            // The inbox lists the newest messages first.
+            $table->index('created_at');
         });
     }
 

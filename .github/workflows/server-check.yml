@@ -50,8 +50,11 @@ jobs:
           docker logs api
           exit 1
 
-      - name: Create the admin, settings and pages
-        run: docker exec api php artisan db:seed --force
+      # The server no longer builds the tables when it starts, so the check does it first.
+      - name: Create the tables, then the admin, settings and pages
+        run: |
+          docker exec api php artisan migrate --force
+          docker exec api php artisan db:seed --force
 
       - name: Try it out
         run: bash docker/check-server.sh

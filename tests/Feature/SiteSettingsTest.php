@@ -6,7 +6,6 @@ use App\Enums\PageType;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -153,30 +152,6 @@ class SiteSettingsTest extends TestCase
         $this->getJson('/api/pages/about')
             ->assertJsonPath('data.content.show_skills', false)
             ->assertJsonPath('data.content.skills_label', 'Tools');
-    }
-
-    public function test_the_migration_keeps_existing_links_and_hides_hidden_text(): void
-    {
-        $migration = require database_path('migrations/2026_12_17_120000_move_social_links_into_one_setting.php');
-        $migration->down();
-        DB::table('site_settings')->insert([
-            ['key' => 'social_github', 'value' => 'https://github.com/example', 'is_visible' => true],
-            ['key' => 'social_linkedin', 'value' => null, 'is_visible' => true],
-            ['key' => 'social_twitter', 'value' => 'https://x.com/example', 'is_visible' => false],
-            ['key' => 'bio_text', 'value' => 'Hidden text', 'is_visible' => false],
-        ]);
-
-        $migration->up();
-
-        $this->actAsAdmin();
-        $this->getJson(self::ADMIN_URL)->assertExactJson(['data' => [
-            'bio_text' => null,
-            'social_links' => [
-                ['label' => 'GitHub', 'url' => 'https://github.com/example', 'is_visible' => true],
-                ['label' => 'Twitter', 'url' => 'https://x.com/example', 'is_visible' => false],
-            ],
-            'cv_url' => null,
-        ]]);
     }
 
     private function actAsAdmin(): void

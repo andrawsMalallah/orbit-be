@@ -11,7 +11,8 @@ return new class extends Migration
         Schema::create('pages', function (Blueprint $table): void {
             $table->id();
             $table->string('slug')->unique();
-            $table->string('type');
+            // The About and Contact pages are looked up by their type.
+            $table->string('type')->index();
             $table->string('title');
             $table->json('content')->nullable();
             $table->boolean('is_published')->default(true);

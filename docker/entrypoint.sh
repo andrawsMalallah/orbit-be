@@ -9,8 +9,8 @@ php artisan config:cache
 echo "Caching routes..."
 php artisan route:cache
 
-echo "Running migrations..."
-php artisan migrate --force
+# Database changes are not applied here on purpose (owner's choice): they are applied by hand,
+# with the owner's OK, so a deploy never changes the live database on its own.
 
 PORT="${PORT:-8000}"
 sed "s/__PORT__/${PORT}/" docker/nginx.conf > /tmp/nginx.conf
