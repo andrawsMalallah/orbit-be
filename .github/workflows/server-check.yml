@@ -1,0 +1,66 @@
+# Builds the real server image and tries it out, because it can't be run on the owner's computer.
+# Runs only for the server-check branch or when started by hand. It never deploys anything.
+name: Server check
+
+on:
+  push:
+    branches: [server-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: orbit
+          POSTGRES_PASSWORD: check-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build --tag orbit-api .
+
+      # Same memory as Render's free plan. No swap, so going over it fails the check.
+      - name: Start the server
+        run: |
+          app_key="base64:$(openssl rand -base64 32)"
+          docker run --detach --name api --network host --memory 512m --memory-swap 512m \
+            --env PORT=10000 --env APP_KEY="$app_key" --env APP_URL=http://localhost:10000 \
+            --env DB_CONNECTION=pgsql --env DB_HOST=127.0.0.1 --env DB_DATABASE=orbit \
+            --env DB_USERNAME=postgres --env DB_PASSWORD=check-only \
+            --env CACHE_STORE=file --env FRONTEND_URL=http://localhost:5173 \
+            orbit-api
+          for _ in $(seq 60); do
+            curl --silent --fail --output /dev/null http://localhost:10000/up && exit 0
+            sleep 1
+          done
+          docker logs api
+          exit 1
+
+      - name: Create the admin, settings and pages
+        run: docker exec api php artisan db:seed --force
+
+      - name: Try it out
+        run: bash docker/check-server.sh
+
+      - name: Stops cleanly
+        run: |
+          docker stop --time 20 api
+          test "$(docker inspect --format '{{.State.ExitCode}}' api)" = 0
+
+      - name: Server log
+        if: always()
+        run: docker logs api
