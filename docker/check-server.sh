@@ -22,6 +22,7 @@ status_of() {
 
 expect 'PHP version' 8.4.28 "$(docker exec api php -r 'echo PHP_VERSION;')"
 expect 'does not run as root' www-data "$(docker exec api whoami)"
+expect 'home goes to the site' 302 "$(status_of "$base_url/")"
 expect 'public projects' 200 "$(status_of "$base_url/api/projects")"
 expect 'missing project' 404 "$(status_of "$base_url/api/projects/none")"
 expect 'hidden files' 404 "$(status_of "$base_url/.env")"

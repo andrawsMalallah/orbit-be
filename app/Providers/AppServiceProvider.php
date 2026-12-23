@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Mail\BrevoTransport;
 use App\Mail\ResetPasswordLink;
 use App\Models\User;
+use App\Services\FrontendUrlService;
 use App\Services\SiteSettingService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -69,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
     /** The reset page lives in the dashboard, on the first address in FRONTEND_URL. */
     private function resetPasswordUrl(User $user, string $token): string
     {
-        $frontendUrl = rtrim(trim(explode(',', (string) config('app.frontend_url'))[0]), '/');
+        $frontendUrl = $this->app->make(FrontendUrlService::class)->primary();
 
         return $frontendUrl.'/dashboard/reset-password?'.http_build_query([
             'token' => $token,
